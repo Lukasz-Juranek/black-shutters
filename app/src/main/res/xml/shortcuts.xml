@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="open_all"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_up"
+        android:shortcutShortLabel="@string/open_all">
+        <intent
+            android:action="com.lj.blackshutters.OPEN_ALL"
+            android:targetClass="com.lj.blackshutters.MainActivity"
+            android:targetPackage="com.lj.blackshutters" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="close_all"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_down"
+        android:shortcutShortLabel="@string/close_all">
+        <intent
+            android:action="com.lj.blackshutters.CLOSE_ALL"
+            android:targetClass="com.lj.blackshutters.MainActivity"
+            android:targetPackage="com.lj.blackshutters" />
+    </shortcut>
+</shortcuts>
