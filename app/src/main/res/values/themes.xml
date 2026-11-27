@@ -3,6 +3,7 @@
     <color name="black">#FF000000</color>
     <string name="open_all">Open all</string>
     <string name="close_all">Close all</string>
+    <string name="widget_description">Open or close all shutters</string>
     <style name="Theme.Shutters" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/black</item>
         <item name="android:statusBarColor">@color/black</item>

@@ -5,7 +5,7 @@ import androidx.core.content.edit
 
 data class Server(val host: String, val port: Int, val user: String, val password: String)
 
-/** Small persisted state: gateway address and the last open tab. */
+/** Small persisted state: gateway address and the last open tab (0 = Zones). */
 object Prefs {
     private fun sp(c: Context) = c.getSharedPreferences("shutters", Context.MODE_PRIVATE)
 
@@ -19,6 +19,6 @@ object Prefs {
         putString("password", s.password)
     }
 
-    fun tab(c: Context) = sp(c).getInt("tab", 0)
-    fun setTab(c: Context, t: Int) = sp(c).edit { putInt("tab", t) }
+    fun tab(c: Context) = sp(c).getInt("tab2", 0)
+    fun setTab(c: Context, t: Int) = sp(c).edit { putInt("tab2", t) }
 }

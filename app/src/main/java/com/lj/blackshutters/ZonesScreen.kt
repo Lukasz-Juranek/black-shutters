@@ -33,6 +33,14 @@ fun ZonesTab(onOpen: (String) -> Unit, onNew: () -> Unit) {
     val shutters = Hub.gateway.shutters
     val online = Hub.conn == Conn.Online
     LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            BigButtons(
+                "Open all" to { Hub.open(Target.All) },
+                "Stop" to { Hub.stop(Target.All) },
+                "Close all" to { Hub.close(Target.All) },
+                enabled = online,
+            )
+        }
         if (config == null) {
             item { Empty(if (online) "Loading…" else "Not connected to the gateway.") }
             return@LazyColumn

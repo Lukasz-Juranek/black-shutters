@@ -38,8 +38,8 @@ class MainActivity : ComponentActivity() {
     /** Launcher shortcuts: the command is queued and sent as soon as the connection is up. */
     private fun handleShortcut(intent: Intent?) {
         when (intent?.action) {
-            ACTION_OPEN_ALL -> { Hub.open(Target.All); toast(this, "Opening all shutters") }
-            ACTION_CLOSE_ALL -> { Hub.close(Target.All); toast(this, "Closing all shutters") }
+            ACTION_OPEN_ALL -> { Hub.start(this); Hub.open(Target.All) }
+            ACTION_CLOSE_ALL -> { Hub.start(this); Hub.close(Target.All) }
             else -> return
         }
         intent.action = Intent.ACTION_MAIN

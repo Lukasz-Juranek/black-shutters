@@ -3,7 +3,9 @@
 A minimal black Android app for Zigbee roller shutters. It talks to a small gateway at home
 (an Orange Pi with a Zigbee dongle running Zigbee2MQTT) over MQTT on the local network.
 
-- **Open all / Stop / Close all** on the first screen. Each shutter has ▲ ■ ▼ and a thin bar that shows how far open it is
+- Opens on **Zones**, with **Open all / Stop / Close all** at the top and ▲ ■ ▼ for each zone
+- **Shutters** tab: each shutter has ▲ ■ ▼ and a thin bar that shows how far open it is
+- Every command shows a short message ("Closing zone Bedrooms"), so a tap is never silent
 - Tap a shutter for a **position slider** and 0/25/50/75/100 % presets, plus setup: rename, reverse direction,
   calibration, zone membership and removal from the network
 - **Zones** group shutters (Ground floor, Bedrooms, South side…) and move them together
@@ -13,6 +15,7 @@ A minimal black Android app for Zigbee roller shutters. It talks to a small gate
   **Pause all timers** stops automatic moves
 - **Add shutter** opens Zigbee pairing for 4 minutes with a countdown
 - **Activity** lists the last actions, including ones made by timers or wall switches
+- **Home-screen widget** with ▲ (open all) and ▼ (close all). It sends the command without opening the app
 - Long-press the launcher icon for **Open all / Close all** shortcuts
 
 Timers and zones live on the gateway, so they keep working while the phone is off. The app is connected only
@@ -36,7 +39,8 @@ The gateway side (Mosquitto, Zigbee2MQTT and `shutterd`, which runs the zones an
 | `shutters/config/set` | app → gateway | the whole config |
 
 On first start the app opens Settings. Enter the gateway's address, port 1883, user `shutters` and the
-password from `/etc/shutters.env` on the gateway.
+password from `/etc/shutters.env` on the gateway. This is stored on the phone once and kept across updates
+(it's lost only if the app is uninstalled or its data is cleared). The phone must be on the home Wi-Fi.
 
 ## Building
 

@@ -2,6 +2,9 @@ package com.lj.blackshutters
 
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -46,6 +49,7 @@ object Hub {
     private val pending = mutableListOf<Pair<String, String>>()
 
     fun start(ctx: Context) {
+        appContext = ctx.applicationContext
         if (job?.isActive == true) return
         val server = Prefs.server(ctx)
         if (server.host.isBlank()) {
@@ -66,7 +70,11 @@ object Hub {
                     c.run(::onMessage)
                 } catch (e: Exception) {
                     if (!isActive) break
-                    conn = Conn.Failed(e.message ?: e.javaClass.simpleName)
+                    conn = Conn.Failed(
+                        if (e is java.net.SocketTimeoutException || e is java.net.ConnectException || e is java.net.NoRouteToHostException)
+                            "Can't reach ${server.host}. Is the phone on home Wi-Fi?"
+                        else e.message ?: e.javaClass.simpleName
+                    )
                 } finally {
                     client = null
                     c.close()
@@ -130,11 +138,34 @@ object Hub {
 
     // ---------------------------------------------------------------- commands
 
-    fun open(t: Target) = cmd(JSONObject().put("action", "open").put("target", t.json()))
-    fun close(t: Target) = cmd(JSONObject().put("action", "close").put("target", t.json()))
-    fun stop(t: Target) = cmd(JSONObject().put("action", "stop").put("target", t.json()))
-    fun position(t: Target, p: Int) =
-        cmd(JSONObject().put("action", "position").put("position", p).put("target", t.json()))
+    fun open(t: Target) = move(t, JSONObject().put("action", "open"), "Opening")
+    fun close(t: Target) = move(t, JSONObject().put("action", "close"), "Closing")
+    fun stop(t: Target) = move(t, JSONObject().put("action", "stop"), "Stopping")
+    fun position(t: Target, p: Int) = move(t, JSONObject().put("action", "position").put("position", p), "Moving", " to $p%")
+
+    private fun move(t: Target, o: JSONObject, verb: String, suffix: String = "") {
+        val queued = client == null
+        cmd(o.put("target", t.json()))
+        val what = when (t.type) {
+            "zone" -> "zone " + (config?.zones?.firstOrNull { it.id == t.id }?.name ?: "")
+            "shutter" -> gateway.shutters.firstOrNull { it.id == t.id }?.name ?: "shutter"
+            else -> "all shutters"
+        }
+        popup("$verb $what$suffix" + if (queued) " (sent once connected)" else "")
+    }
+
+    /** A short confirmation at the bottom of the screen, so a tap is never silent. */
+    private fun popup(text: String) {
+        val ctx = appContext ?: return
+        main.post {
+            lastToast?.cancel() // a new tap replaces the previous message instead of queueing behind it
+            lastToast = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).also { it.show() }
+        }
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var lastToast: Toast? = null
+    private var appContext: Context? = null
 
     fun rename(id: String, name: String) = cmd(JSONObject().put("action", "rename").put("id", id).put("name", name))
     fun setting(id: String, key: String, value: String) =

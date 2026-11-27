@@ -84,7 +84,7 @@ fun App() {
                         }
                     }
                 }
-                TextTabs(listOf("Shutters", "Zones", "Timers"), tab, Modifier.padding(horizontal = 8.dp)) {
+                TextTabs(listOf("Zones", "Shutters", "Timers"), tab, Modifier.padding(horizontal = 8.dp)) {
                     tab = it
                     Prefs.setTab(ctx, it)
                 }
@@ -92,8 +92,8 @@ fun App() {
                 PairingBanner()
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (tab) {
-                        0 -> ShuttersTab { page = Page.ShutterDetail(it) }
-                        1 -> ZonesTab({ page = Page.ZoneEdit(it) }, { page = Page.ZoneEdit(null) })
+                        0 -> ZonesTab({ page = Page.ZoneEdit(it) }, { page = Page.ZoneEdit(null) })
+                        1 -> ShuttersTab { page = Page.ShutterDetail(it) }
                         else -> TimersTab({ page = Page.TimerEdit(it) }, { page = Page.TimerEdit(null) })
                     }
                 }
