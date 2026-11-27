@@ -6,11 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
 import android.widget.RemoteViews
-import android.widget.Toast
-import org.json.JSONObject
 
 /**
  * Home-screen widget with two buttons: ▲ opens all shutters, ▼ closes all.
@@ -33,33 +29,8 @@ class ShuttersWidget : AppWidgetProvider() {
             ACTION_DOWN -> "close"
             else -> return
         }
-        val app = ctx.applicationContext
         val pending = goAsync()
-        Thread {
-            val message = try {
-                send(app, action)
-                if (action == "open") "Opening all shutters" else "Closing all shutters"
-            } catch (e: Exception) {
-                "Shutters: ${e.message ?: "gateway not reachable"}"
-            }
-            Handler(Looper.getMainLooper()).post {
-                Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
-                pending.finish()
-            }
-        }.start()
-    }
-
-    private fun send(ctx: Context, action: String) {
-        val s = Prefs.server(ctx)
-        require(s.host.isNotBlank()) { "set up the app first" }
-        val mqtt = Mqtt(s.host, s.port, s.user, s.password, "black-shutters-widget-${(1000..9999).random()}")
-        try {
-            mqtt.connect()
-            mqtt.publish("shutters/cmd", JSONObject().put("action", action)
-                .put("target", JSONObject().put("type", "all")).toString())
-        } finally {
-            mqtt.close()
-        }
+        Remote.openOrClose(ctx, open = action == "open") { pending.finish() }
     }
 
     private fun tap(ctx: Context, action: String): PendingIntent = PendingIntent.getBroadcast(

@@ -16,7 +16,8 @@ A minimal black Android app for Zigbee roller shutters. It talks to a small gate
 - **Add shutter** opens Zigbee pairing for 4 minutes with a countdown
 - **Activity** lists the last actions, including ones made by timers or wall switches
 - **Home-screen widget** with ▲ (open all) and ▼ (close all). It sends the command without opening the app
-- Long-press the launcher icon for **Open all / Close all** shortcuts
+- Long-press the launcher icon for **Open all / Close all** shortcuts. They, and the widget, never open the app
+- ⋮ → **Add widget to home screen** / **Add Open all / Close all icons** for launchers that hide app widgets (HyperOS)
 
 Timers and zones live on the gateway, so they keep working while the phone is off. The app is connected only
 while it's on screen.

@@ -7,7 +7,7 @@
         android:shortcutShortLabel="@string/open_all">
         <intent
             android:action="com.lj.blackshutters.OPEN_ALL"
-            android:targetClass="com.lj.blackshutters.MainActivity"
+            android:targetClass="com.lj.blackshutters.CommandActivity"
             android:targetPackage="com.lj.blackshutters" />
     </shortcut>
     <shortcut
@@ -17,7 +17,7 @@
         android:shortcutShortLabel="@string/close_all">
         <intent
             android:action="com.lj.blackshutters.CLOSE_ALL"
-            android:targetClass="com.lj.blackshutters.MainActivity"
+            android:targetClass="com.lj.blackshutters.CommandActivity"
             android:targetPackage="com.lj.blackshutters" />
     </shortcut>
 </shortcuts>

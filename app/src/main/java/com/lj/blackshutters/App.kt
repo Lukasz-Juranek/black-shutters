@@ -75,6 +75,14 @@ fun App() {
                                 menuOpen = false
                                 Hub.pairing(254)
                             })
+                            DropdownMenuItem(text = { Text("Add widget to home screen") }, onClick = {
+                                menuOpen = false
+                                HomeScreen.addWidget(ctx)
+                            })
+                            DropdownMenuItem(text = { Text("Add Open all / Close all icons") }, onClick = {
+                                menuOpen = false
+                                HomeScreen.addIcons(ctx)
+                            })
                             DropdownMenuItem(text = { Text("Activity") }, onClick = { menuOpen = false; page = Page.Activity })
                             DropdownMenuItem(text = { Text("Settings") }, onClick = { menuOpen = false; page = Page.Settings })
                             DropdownMenuItem(

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker preview for launchers that don't render previewLayout: the black pill with ▲ and ▼. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp" android:height="64dp"
+    android:viewportWidth="160" android:viewportHeight="64">
+    <path android:fillColor="#FF000000" android:pathData="M24,0h112a24,24 0,0 1,0 64h-112a24,24 0,0 1,0 -64z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M30,40l10,-10 10,10 3,-3 -13,-13 -13,13z" />
+    <path android:fillColor="#FF2A2A2A" android:pathData="M79.5,14h1v36h-1z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M110,27l10,10 10,-10 3,3 -13,13 -13,-13z" />
+</vector>

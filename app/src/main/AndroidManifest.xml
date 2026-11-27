@@ -25,10 +25,25 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- Home-screen widget: open all / close all. -->
+        <!-- Launcher shortcuts land here: sends the command without showing anything. -->
+        <activity
+            android:name=".CommandActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.lj.blackshutters.OPEN_ALL" />
+                <action android:name="com.lj.blackshutters.CLOSE_ALL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home-screen widget: open all / close all. Exported, as some launchers (HyperOS) hide others. -->
         <receiver
             android:name=".ShuttersWidget"
-            android:exported="false"
+            android:exported="true"
             android:label="Shutters">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
