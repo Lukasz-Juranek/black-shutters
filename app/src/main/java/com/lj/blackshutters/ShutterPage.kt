@@ -70,6 +70,11 @@ fun ShutterPage(id: String, onBack: () -> Unit) {
             }
             BigButtons("Open" to { Hub.open(t) }, "Stop" to { Hub.stop(t) }, "Close" to { Hub.close(t) }, enabled = s.online)
 
+            if (Hub.remote) {
+                Empty("Zones and setup can be changed at home.")
+                return@Column
+            }
+
             if (config != null && config.zones.isNotEmpty()) {
                 SectionTitle("Zones")
                 config.zones.forEach { z ->

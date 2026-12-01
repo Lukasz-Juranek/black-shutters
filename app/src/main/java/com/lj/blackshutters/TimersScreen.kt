@@ -52,6 +52,10 @@ fun TimersTab(onOpen: (String) -> Unit, onNew: () -> Unit) {
     val info = Hub.info
     val online = Hub.conn == Conn.Online
     LazyColumn(Modifier.fillMaxSize()) {
+        if (Hub.remote) {
+            item { Empty("Timers run on the gateway as usual.\nYou can see and change them at home.") }
+            return@LazyColumn
+        }
         if (config == null) {
             item { Empty(if (online) "Loading…" else "Not connected to the gateway.") }
             return@LazyColumn

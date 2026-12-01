@@ -28,10 +28,10 @@ class Mqtt(
         private set
 
     /** Connects and returns once CONNACK says yes; throws with a readable message otherwise. */
-    fun connect() {
+    fun connect(timeoutMs: Int = 5000) {
         val s = Socket()
         s.tcpNoDelay = true
-        s.connect(InetSocketAddress(host, port), 5000)
+        s.connect(InetSocketAddress(host, port), timeoutMs)
         s.soTimeout = (KEEPALIVE + 15) * 1000
         socket = s
         out = s.getOutputStream()

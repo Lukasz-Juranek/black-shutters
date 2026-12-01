@@ -16,6 +16,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.net.InetSocketAddress
+import java.net.Socket
 
 sealed interface Conn {
     data object Off : Conn
@@ -33,6 +35,9 @@ object Hub {
         private set
     var serverOnline by mutableStateOf(false)
         private set
+    /** Away from home: connected through Firebase. Moving works; setup doesn't. */
+    var remote by mutableStateOf(false)
+        private set
     var gateway by mutableStateOf(Gateway())
         private set
     var config by mutableStateOf<Config?>(null)
@@ -45,6 +50,7 @@ object Hub {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     @Volatile private var client: Mqtt? = null
+    @Volatile private var stream: Cloud.Stream? = null
     /** Commands asked for before the connection is up (e.g. from a launcher shortcut). */
     private val pending = mutableListOf<Pair<String, String>>()
 
@@ -59,10 +65,13 @@ object Hub {
         job = scope.launch {
             while (isActive) {
                 conn = Conn.Connecting
+                val cloud = Cloud.ready(ctx.applicationContext)
+                var unreachable = false
                 val c = Mqtt(server.host, server.port, server.user, server.password,
                     "black-shutters-${Build.MODEL.filter { it.isLetterOrDigit() }.take(12)}-${(1000..9999).random()}")
                 try {
-                    c.connect()
+                    // Short wait when there's another way in, so remote control starts quickly.
+                    c.connect(if (cloud) HOME_TIMEOUT_MS else 5000)
                     client = c
                     c.subscribe("shutters/#")
                     conn = Conn.Online
@@ -70,7 +79,9 @@ object Hub {
                     c.run(::onMessage)
                 } catch (e: Exception) {
                     if (!isActive) break
-                    conn = Conn.Failed(
+                    unreachable = client == null && (e is java.net.SocketException ||
+                        e is java.net.SocketTimeoutException || e is java.net.UnknownHostException)
+                    if (!(unreachable && cloud)) conn = Conn.Failed(
                         if (e is java.net.SocketTimeoutException || e is java.net.ConnectException || e is java.net.NoRouteToHostException)
                             "Can't reach ${server.host}. Is the phone on home Wi-Fi?"
                         else e.message ?: e.javaClass.simpleName
@@ -80,14 +91,68 @@ object Hub {
                     c.close()
                 }
                 if (!isActive) break
-                delay(3000)
+                if (unreachable && cloud) remoteSession(ctx.applicationContext, server)
+                if (!isActive) break
+                delay(if (unreachable && cloud) 1000 else 3000)
             }
         }
+    }
+
+    /** Blocks while away from home; returns when the stream drops or the gateway is reachable directly again. */
+    private fun remoteSession(ctx: Context, server: Server) {
+        val s = Cloud.Stream(ctx)
+        stream = s
+        var last: Cloud.State? = null
+        fun refreshOnline() {
+            val l = last ?: return
+            serverOnline = l.server == "online" && System.currentTimeMillis() + s.clockOffset - l.updated < GATEWAY_SILENT_MS
+        }
+        val watcher = scope.launch {
+            while (isActive) {
+                delay(HOME_CHECK_MS)
+                refreshOnline()
+                if (reachable(server)) { s.close(); break }
+            }
+        }
+        try {
+            s.run { st ->
+                if (stream !== s) return@run
+                last = st
+                remote = true
+                st.body?.let { gateway = Json.gateway(it) }
+                config = Json.config("{\"zones\":${st.zones ?: "[]"}}")
+                refreshOnline()
+                conn = Conn.Online
+                flush()
+            }
+        } catch (e: Exception) {
+            if (stream === s) conn = Conn.Failed(
+                if (e is java.net.UnknownHostException) "No internet connection"
+                else "Away from home: ${e.message ?: e.javaClass.simpleName}")
+            Thread.sleep(2000)
+        } finally {
+            watcher.cancel()
+            s.close()
+            if (stream === s) {
+                stream = null
+                remote = false
+            }
+        }
+    }
+
+    private fun reachable(server: Server) = try {
+        Socket().use { it.connect(InetSocketAddress(server.host, server.port), HOME_TIMEOUT_MS) }
+        true
+    } catch (_: Exception) {
+        false
     }
 
     fun stop() {
         job?.cancel()
         job = null
+        stream?.close()
+        stream = null
+        remote = false
         client?.close()
         client = null
         conn = Conn.Off
@@ -108,6 +173,7 @@ object Hub {
                 "shutters/info" -> info = Json.info(payload)
                 "shutters/log" -> log = Json.log(payload)
                 "shutters/server" -> serverOnline = payload == "online"
+                "shutters/remote" -> appContext?.let { Cloud.offer(it, payload) }
             }
         } catch (_: Exception) {
             // A malformed message shouldn't drop the connection.
@@ -115,6 +181,10 @@ object Hub {
     }
 
     private fun send(topic: String, payload: String) {
+        if (remote) {
+            sendRemote(topic, payload)
+            return
+        }
         val c = client
         if (c == null) {
             synchronized(pending) { pending += topic to payload }
@@ -131,7 +201,21 @@ object Hub {
 
     private fun flush() {
         val queued = synchronized(pending) { pending.toList().also { pending.clear() } }
-        queued.forEach { (t, p) -> client?.publish(t, p) }
+        queued.forEach { (t, p) -> if (remote) sendRemote(t, p) else client?.publish(t, p) }
+    }
+
+    private fun sendRemote(topic: String, payload: String) {
+        val ctx = appContext ?: return
+        val o = JSONObject(payload)
+        if (topic != "shutters/cmd" || o.optString("action") !in REMOTE_ACTIONS) return popup("Only at home")
+        if (!serverOnline) return popup("Not sent: the gateway at home is offline")
+        scope.launch {
+            try {
+                Cloud.send(ctx, o)
+            } catch (e: Exception) {
+                popup("Not sent: ${e.message ?: e.javaClass.simpleName}")
+            }
+        }
     }
 
     private fun cmd(o: JSONObject) = send("shutters/cmd", o.toString())
@@ -144,7 +228,8 @@ object Hub {
     fun position(t: Target, p: Int) = move(t, JSONObject().put("action", "position").put("position", p), "Moving", " to $p%")
 
     private fun move(t: Target, o: JSONObject, verb: String, suffix: String = "") {
-        val queued = client == null
+        if (remote && !serverOnline) return popup("Not sent: the gateway at home is offline")
+        val queued = client == null && !remote
         cmd(o.put("target", t.json()))
         val what = when (t.type) {
             "zone" -> "zone " + (config?.zones?.firstOrNull { it.id == t.id }?.name ?: "")
@@ -163,6 +248,11 @@ object Hub {
         }
     }
 
+    private const val HOME_TIMEOUT_MS = 1500
+    private const val HOME_CHECK_MS = 20_000L
+    private const val GATEWAY_SILENT_MS = 150_000L
+    private val REMOTE_ACTIONS = setOf("open", "close", "stop", "position")
+
     private val main = Handler(Looper.getMainLooper())
     private var lastToast: Toast? = null
     private var appContext: Context? = null
@@ -176,6 +266,7 @@ object Hub {
 
     /** Saves the whole config on the gateway; shown immediately, confirmed by the retained echo. */
     fun save(c: Config) {
+        if (remote) return popup("Only at home")
         config = c
         send("shutters/config/set", Json.config(c))
     }

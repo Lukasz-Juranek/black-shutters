@@ -117,11 +117,11 @@ private fun statusLine(): String {
         Conn.Off, Conn.Connecting -> "Connecting…"
         is Conn.Failed -> c.reason
         Conn.Online -> when {
-            !Hub.serverOnline -> "Gateway service is not running"
+            !Hub.serverOnline -> if (Hub.remote) "Away · the gateway at home is offline" else "Gateway service is not running"
             g.bridge != "online" -> "Zigbee bridge offline · ${g.shutters.size} shutters"
             else -> {
                 val offline = g.shutters.count { !it.online }
-                "${g.shutters.size} shutters" + if (offline > 0) " · $offline offline" else " · connected"
+                "${g.shutters.size} shutters" + if (offline > 0) " · $offline offline" else if (Hub.remote) " · away from home" else " · connected"
             }
         }
     }

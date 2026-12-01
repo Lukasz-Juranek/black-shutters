@@ -16,12 +16,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsPage(onBack: () -> Unit) {
@@ -67,8 +71,12 @@ fun SettingsPage(onBack: () -> Unit) {
                 toast(ctx, "Connecting to $host")
             }, enabled = host.isNotBlank())
 
+            CloudSection()
+
             SectionTitle("Location (for sunrise and sunset)")
-            if (config == null) {
+            if (Hub.remote) {
+                Text("Can be changed at home.", Modifier.padding(horizontal = 20.dp), fontSize = 13.sp, color = Dim)
+            } else if (config == null) {
                 Text("Connect to the gateway first.", Modifier.padding(horizontal = 20.dp), fontSize = 13.sp, color = Dim)
             } else {
                 Row(Modifier.fillMaxWidth()) {
@@ -87,6 +95,58 @@ fun SettingsPage(onBack: () -> Unit) {
                     Modifier.padding(horizontal = 20.dp), fontSize = 12.sp, color = Dim)
             }
             Spacer(Modifier.size(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun CloudSection() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var signedIn by remember { mutableStateOf(Cloud.ready(ctx)) }
+    var email by remember { mutableStateOf(Cloud.email(ctx) ?: "") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    // The project's settings arrive from the gateway just after connecting.
+    val available = remember(Hub.conn, Hub.info) { Cloud.project(ctx) != null }
+
+    SectionTitle("Away from home")
+    val note = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+    when {
+        signedIn -> {
+            Text("Signed in as $email. Used only when the gateway can't be reached directly.", note, fontSize = 13.sp, color = Dim)
+            BigButtons("Sign out" to {
+                Cloud.signOut(ctx)
+                signedIn = false
+                Hub.restart(ctx)
+            })
+        }
+        !available -> Text("Not set up on the gateway yet. Once it is, open this page at home.", note, fontSize = 13.sp, color = Dim)
+        else -> {
+            Text("Sign in to move the shutters from anywhere.", note, fontSize = 13.sp, color = Dim)
+            Field("Email", email, { email = it.trim() }, keyboard = KeyboardType.Email)
+            Field("Password", password, { password = it }, password = true)
+            BigButtons("Sign in" to {
+                busy = true
+                scope.launch {
+                    val error = withContext(Dispatchers.IO) {
+                        try {
+                            Cloud.signIn(ctx.applicationContext, email, password)
+                            null
+                        } catch (e: java.net.UnknownHostException) {
+                            "No internet connection"
+                        } catch (e: Exception) {
+                            e.message ?: e.javaClass.simpleName
+                        }
+                    }
+                    busy = false
+                    if (error == null) {
+                        password = ""
+                        signedIn = true
+                    }
+                    toast(ctx, error ?: "Signed in")
+                }
+            }, enabled = !busy && email.isNotBlank() && password.isNotEmpty())
         }
     }
 }

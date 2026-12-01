@@ -17,11 +17,20 @@ object Remote {
             val message = try {
                 val s = Prefs.server(app)
                 require(s.host.isNotBlank()) { "open the app and set up the gateway first" }
+                val command = JSONObject().put("action", if (open) "open" else "close")
+                    .put("target", JSONObject().put("type", "all"))
+                val cloud = Cloud.ready(app)
                 val mqtt = Mqtt(s.host, s.port, s.user, s.password, "black-shutters-remote-${(1000..9999).random()}")
                 try {
-                    mqtt.connect()
-                    mqtt.publish("shutters/cmd", JSONObject().put("action", if (open) "open" else "close")
-                        .put("target", JSONObject().put("type", "all")).toString())
+                    // At home first; through Firebase only if the gateway can't be reached at all.
+                    val direct = try {
+                        mqtt.connect(if (cloud) 1500 else 5000)
+                        true
+                    } catch (e: java.io.IOException) {
+                        if (!cloud || !(e is java.net.SocketException || e is java.net.SocketTimeoutException)) throw e
+                        false
+                    }
+                    if (direct) mqtt.publish("shutters/cmd", command.toString()) else Cloud.send(app, command)
                 } finally {
                     mqtt.close()
                 }
