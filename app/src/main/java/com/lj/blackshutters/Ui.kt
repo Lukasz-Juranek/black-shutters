@@ -152,6 +152,17 @@ fun BigButtons(vararg buttons: Pair<String, () -> Unit>, enabled: Boolean = true
     }
 }
 
+/** One button per relay (e.g. the gate); a tap sends one pulse. Nothing is shown when there are none. */
+@Composable
+fun RelayButtons() {
+    val relays = Hub.gateway.relays
+    if (relays.isEmpty()) return
+    val online = Hub.conn == Conn.Online
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        relays.forEach { r -> BigButton(r.name, Modifier.weight(1f), online && r.online) { Hub.trigger(r) } }
+    }
+}
+
 @Composable
 fun SectionTitle(text: String) {
     Text(text.uppercase(), Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 6.dp),

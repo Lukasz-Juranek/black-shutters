@@ -30,6 +30,22 @@ object HomeScreen {
         sm.requestPinShortcut(icon(ctx, "pin_close_all", "Close all", R.drawable.ic_shortcut_down, MainActivity.ACTION_CLOSE_ALL), null)
     }
 
+    /** A one-tap home-screen icon that triggers [r], e.g. the gate. */
+    fun addRelayIcon(ctx: Context, r: Relay) {
+        val sm = ctx.getSystemService(ShortcutManager::class.java)
+        if (sm == null || !sm.isRequestPinShortcutSupported) {
+            toast(ctx, "This launcher can't add shortcut icons")
+            return
+        }
+        val intent = Intent(CommandActivity.ACTION_TRIGGER).setClass(ctx, CommandActivity::class.java)
+            .putExtra(CommandActivity.EXTRA_ID, r.id).putExtra(CommandActivity.EXTRA_NAME, r.name)
+        sm.requestPinShortcut(ShortcutInfo.Builder(ctx, "relay_${r.id}")
+            .setShortLabel(r.name)
+            .setIcon(Icon.createWithResource(ctx, R.drawable.ic_shortcut_gate))
+            .setIntent(intent)
+            .build(), null)
+    }
+
     private fun icon(ctx: Context, id: String, label: String, res: Int, action: String) =
         ShortcutInfo.Builder(ctx, id)
             .setShortLabel(label)

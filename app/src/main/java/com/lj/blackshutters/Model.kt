@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-/** What a command acts on: every shutter, one zone or one shutter. */
+/** What a command acts on: every shutter, one zone, one shutter, or one relay (trigger only). */
 data class Target(val type: String = "all", val id: String? = null) {
     fun json(): JSONObject = JSONObject().put("type", type).apply { if (id != null) put("id", id) }
 
@@ -12,6 +12,7 @@ data class Target(val type: String = "all", val id: String? = null) {
         val All = Target()
         fun zone(id: String) = Target("zone", id)
         fun shutter(id: String) = Target("shutter", id)
+        fun relay(id: String) = Target("relay", id)
         fun parse(o: JSONObject?) = if (o == null) All else Target(o.optString("type", "all"), o.optStringOrNull("id"))
     }
 }
@@ -27,6 +28,9 @@ data class Shutter(
     val reversed: Boolean,
     val calibration: Boolean,
 )
+
+/** An on/off relay such as a gate opener; a trigger turns it on and it turns itself off after a pulse. */
+data class Relay(val id: String, val name: String, val online: Boolean, val lqi: Int?)
 
 data class Zone(val id: String, val name: String, val shutters: List<String>)
 
@@ -62,6 +66,7 @@ data class Gateway(
     val permitJoin: Boolean = false,
     val permitJoinEnd: Long? = null,
     val shutters: List<Shutter> = emptyList(),
+    val relays: List<Relay> = emptyList(),
 )
 
 data class Info(
@@ -104,8 +109,17 @@ object Json {
                     calibration = it.optBoolean("calibration"),
                 )
             },
+            relays = relays(o.optJSONArray("relays")),
         )
     }
+
+    fun relays(a: JSONArray?): List<Relay> = a.map {
+        Relay(it.getString("id"), it.optString("name"), it.optBoolean("online", true), it.optIntOrNull("lqi"))
+    }
+
+    fun relays(list: List<Relay>): String = JSONArray(list.map {
+        JSONObject().put("id", it.id).put("name", it.name)
+    }).toString()
 
     fun config(text: String): Config {
         val o = JSONObject(text)

@@ -83,6 +83,12 @@ fun App() {
                                 menuOpen = false
                                 HomeScreen.addIcons(ctx)
                             })
+                            Hub.gateway.relays.forEach { r ->
+                                DropdownMenuItem(text = { Text("Add ${r.name} icon to home screen") }, onClick = {
+                                    menuOpen = false
+                                    HomeScreen.addRelayIcon(ctx, r)
+                                })
+                            }
                             DropdownMenuItem(text = { Text("Activity") }, onClick = { menuOpen = false; page = Page.Activity })
                             DropdownMenuItem(text = { Text("Settings") }, onClick = { menuOpen = false; page = Page.Settings })
                             DropdownMenuItem(
@@ -159,6 +165,7 @@ private fun ShuttersTab(onOpen: (String) -> Unit) {
                 enabled = online,
             )
         }
+        item { RelayButtons() }
         if (shutters.isEmpty()) {
             item {
                 Empty(if (online) "No shutters yet.\nUse ⋮ → Add shutter to pair a module." else "Not connected to the gateway.")

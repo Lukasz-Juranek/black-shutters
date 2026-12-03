@@ -41,6 +41,7 @@ fun ZonesTab(onOpen: (String) -> Unit, onNew: () -> Unit) {
                 enabled = online,
             )
         }
+        item { RelayButtons() }
         if (config == null) {
             item { Empty(if (online) "Loading…" else "Not connected to the gateway.") }
             return@LazyColumn

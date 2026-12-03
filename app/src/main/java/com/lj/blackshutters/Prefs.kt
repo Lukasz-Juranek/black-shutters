@@ -19,6 +19,15 @@ object Prefs {
         putString("password", s.password)
     }
 
+    /** Last relays seen, for Android Auto and home-screen icons, which work without opening the app. */
+    fun relays(c: Context): List<Relay> =
+        try { Json.relays(org.json.JSONArray(sp(c).getString("relays", "[]"))) } catch (_: Exception) { emptyList() }
+
+    fun setRelays(c: Context, r: List<Relay>) {
+        val text = Json.relays(r)
+        if (sp(c).getString("relays", null) != text) sp(c).edit { putString("relays", text) }
+    }
+
     fun tab(c: Context) = sp(c).getInt("tab2", 0)
     fun setTab(c: Context, t: Int) = sp(c).edit { putInt("tab2", t) }
 }

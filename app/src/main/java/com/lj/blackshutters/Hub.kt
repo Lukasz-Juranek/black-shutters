@@ -40,6 +40,11 @@ object Hub {
         private set
     var gateway by mutableStateOf(Gateway())
         private set
+
+    private fun gotGateway(g: Gateway) {
+        gateway = g
+        appContext?.let { Prefs.setRelays(it, g.relays) }
+    }
     var config by mutableStateOf<Config?>(null)
         private set
     var info by mutableStateOf(Info())
@@ -119,7 +124,7 @@ object Hub {
                 if (stream !== s) return@run
                 last = st
                 remote = true
-                st.body?.let { gateway = Json.gateway(it) }
+                st.body?.let { gotGateway(Json.gateway(it)) }
                 config = Json.config("{\"zones\":${st.zones ?: "[]"}}")
                 refreshOnline()
                 conn = Conn.Online
@@ -168,7 +173,7 @@ object Hub {
         if (payload.isEmpty()) return
         try {
             when (topic) {
-                "shutters/state" -> gateway = Json.gateway(payload)
+                "shutters/state" -> gotGateway(Json.gateway(payload))
                 "shutters/config" -> config = Json.config(payload)
                 "shutters/info" -> info = Json.info(payload)
                 "shutters/log" -> log = Json.log(payload)
@@ -239,6 +244,14 @@ object Hub {
         popup("$verb $what$suffix" + if (queued) " (sent once connected)" else "")
     }
 
+    /** One pulse on a relay, e.g. the gate. */
+    fun trigger(r: Relay) {
+        if (remote && !serverOnline) return popup("Not sent: the gateway at home is offline")
+        val queued = client == null && !remote
+        cmd(JSONObject().put("action", "trigger").put("target", Target.relay(r.id).json()))
+        popup("Triggering ${r.name}" + if (queued) " (sent once connected)" else "")
+    }
+
     /** A short confirmation at the bottom of the screen, so a tap is never silent. */
     private fun popup(text: String) {
         val ctx = appContext ?: return
@@ -251,7 +264,7 @@ object Hub {
     private const val HOME_TIMEOUT_MS = 1500
     private const val HOME_CHECK_MS = 20_000L
     private const val GATEWAY_SILENT_MS = 150_000L
-    private val REMOTE_ACTIONS = setOf("open", "close", "stop", "position")
+    private val REMOTE_ACTIONS = setOf("open", "close", "stop", "position", "trigger")
 
     private val main = Handler(Looper.getMainLooper())
     private var lastToast: Toast? = null
