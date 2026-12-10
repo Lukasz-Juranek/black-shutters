@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Talks MQTT to the shutter gateway (Orange Pi) on the local network. -->
+    <!-- Talks MQTT to the shutter gateway on the local network, and to Firebase when away. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -40,19 +40,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-
-        <!-- A second app icon, "Brama": one tap triggers the gate, nothing opens on screen. -->
-        <activity-alias
-            android:name=".GateLauncher"
-            android:exported="true"
-            android:icon="@mipmap/ic_gate_launcher"
-            android:label="Brama"
-            android:targetActivity=".CommandActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
 
         <!-- Home-screen widget: open all / close all. Exported, as some launchers (HyperOS) hide others. -->
         <receiver

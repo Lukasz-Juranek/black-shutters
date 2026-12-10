@@ -69,7 +69,10 @@ fun TimersTab(onOpen: (String) -> Unit, onNew: () -> Unit) {
                 "Timers run up to ±${config.holidayMinutes} min off, so the house looks lived in",
                 config.holiday
             ) { on -> Hub.update { it.copy(holiday = on) } }
-            if (info.sunrise != null) {
+            if (config.lat == null || config.lon == null) {
+                Text("Set your location in Settings to use sunrise and sunset timers",
+                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 12.sp, color = Dim)
+            } else if (info.sunrise != null) {
                 Text("Today: sunrise ${info.sunrise} · sunset ${info.sunset}",
                     Modifier.padding(horizontal = 20.dp, vertical = 8.dp), fontSize = 12.sp, color = Dim)
             }

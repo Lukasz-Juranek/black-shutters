@@ -43,7 +43,7 @@ fun SettingsPage(onBack: () -> Unit) {
     // Fill the gateway-side fields once its config has arrived.
     LaunchedEffect(config != null) {
         if (config != null && lat.isEmpty()) {
-            lat = config.lat.toString(); lon = config.lon.toString(); holidayMin = config.holidayMinutes.toString()
+            lat = config.lat?.toString() ?: ""; lon = config.lon?.toString() ?: ""; holidayMin = config.holidayMinutes.toString()
         }
     }
 

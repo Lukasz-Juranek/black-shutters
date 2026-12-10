@@ -54,8 +54,9 @@ data class Schedule(
 data class Config(
     val zones: List<Zone> = emptyList(),
     val schedules: List<Schedule> = emptyList(),
-    val lat: Double = 52.23,
-    val lon: Double = 21.01,
+    /** Not set until the user enters it; sunrise/sunset timers don't run before then. */
+    val lat: Double? = null,
+    val lon: Double? = null,
     val holiday: Boolean = false,
     val holidayMinutes: Int = 20,
     val paused: Boolean = false,
@@ -143,8 +144,8 @@ object Json {
                     target = Target.parse(it.optJSONObject("target")),
                 )
             },
-            lat = loc?.optDouble("lat", 52.23) ?: 52.23,
-            lon = loc?.optDouble("lon", 21.01) ?: 21.01,
+            lat = loc?.optDouble("lat")?.takeUnless { it.isNaN() },
+            lon = loc?.optDouble("lon")?.takeUnless { it.isNaN() },
             holiday = hol?.optBoolean("enabled") ?: false,
             holidayMinutes = hol?.optInt("minutes", 20) ?: 20,
             paused = o.optBoolean("paused"),
@@ -161,7 +162,7 @@ object Json {
                 .put("offset", it.offset).put("action", it.action).put("position", it.position)
                 .put("target", it.target.json())
         }))
-        .put("location", JSONObject().put("lat", c.lat).put("lon", c.lon))
+        .put("location", if (c.lat != null && c.lon != null) JSONObject().put("lat", c.lat).put("lon", c.lon) else JSONObject.NULL)
         .put("holiday", JSONObject().put("enabled", c.holiday).put("minutes", c.holidayMinutes))
         .put("paused", c.paused)
         .toString()

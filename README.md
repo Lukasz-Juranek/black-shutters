@@ -52,6 +52,12 @@ publishes it on the **Releases** page. Open that page on your phone and install 
 The signing key is stored in the `KEYSTORE_B64` / `KEYSTORE_PASSWORD` repo secrets. Because of that,
 new builds install as updates over old ones. Keep a backup of `keystore/release.p12`. It is gitignored.
 
+Each build also makes `BlackShutters.aab`, the bundle that Google Play takes. It is signed with the same key,
+which Play uses as the upload key. The privacy policy for the store listing is [PRIVACY.md](PRIVACY.md).
+
+The app has no built-in home, Firebase project or location. Each user's gateway sends its own Firebase settings
+(see `setup-firebase.sh` in the zigbee project), and the location for sunrise and sunset is set in Settings.
+
 ### Optional local build (Docker)
 
 ```sh

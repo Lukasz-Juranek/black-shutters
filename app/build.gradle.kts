@@ -9,12 +9,12 @@ val signingStore = System.getenv("SIGNING_STORE_FILE")?.let { file(it) }?.takeIf
 
 android {
     namespace = "com.lj.blackshutters"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.lj.blackshutters"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }

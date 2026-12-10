@@ -40,22 +40,26 @@ jobs:
         run: |
           # Retried: GitHub/Gradle downloads sometimes fail with 5xx errors.
           for attempt in 1 2 3; do
-            gradle assembleRelease --no-daemon && break
+            gradle assembleRelease bundleRelease --no-daemon && break
             [ "$attempt" = 3 ] && exit 1
             echo "Build failed, retrying in 30 s"; sleep 30
           done
           mv app/build/outputs/apk/release/app-release.apk BlackShutters.apk
+          # The bundle is what Google Play takes; the APK is for installing straight from Releases.
+          mv app/build/outputs/bundle/release/app-release.aab BlackShutters.aab
 
       - uses: actions/upload-artifact@v7
         with:
           name: BlackShutters
-          path: BlackShutters.apk
+          path: |
+            BlackShutters.apk
+            BlackShutters.aab
 
       - name: Publish release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" BlackShutters.apk \
+          gh release create "v1.0.${{ github.run_number }}" BlackShutters.apk BlackShutters.aab \
             --title "Build ${{ github.run_number }}" \
             --notes "Commit ${{ github.sha }}"
